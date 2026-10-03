@@ -8,7 +8,6 @@ CONFIG_POSIX_MQUEUE=y
 # Namespaces
 CONFIG_IPC_NS=y
 CONFIG_PID_NS=y
-CONFIG_USER_NS=y
 
 # HW Access Support
 CONFIG_DEVTMPFS=y
@@ -17,6 +16,13 @@ CONFIG_DEVTMPFS=y
 CONFIG_NETFILTER_XT_MATCH_ADDRTYPE=y
 
 # --- Below configs are optional but recommended ---
+
+# Fix for docker unsafe procfs error
+CONFIG_USER_NS=y
+
+# IPv6 in NAT mode (NAT66)
+CONFIG_IP6_NF_NAT=y
+CONFIG_IP6_NF_TARGET_MASQUERADE=y
 
 # UFW support
 CONFIG_NETFILTER_XT_TARGET_REJECT=y
