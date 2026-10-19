@@ -166,6 +166,8 @@ struct uvc_device {
 	/* Events */
 	unsigned int event_length;
 	unsigned int event_setup_out : 1;
+	/* OUT data stages queued in setup(), whose responses are no-ops */
+	atomic_t setup_out_queued;
 };
 
 static inline struct uvc_device *to_uvc(struct usb_function *f)

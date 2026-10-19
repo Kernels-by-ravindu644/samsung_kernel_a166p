@@ -184,6 +184,10 @@ uvc_send_response(struct uvc_device *uvc, struct uvc_request_data *data)
 	struct usb_composite_dev *cdev = uvc->func.config->cdev;
 	struct usb_request *req = uvc->control_req;
 
+	/* The data stage was queued in uvc_function_setup() already */
+	if (atomic_add_unless(&uvc->setup_out_queued, -1, 0))
+		return 0;
+
 	if (data->length < 0)
 		return usb_ep_set_halt(cdev->gadget->ep0);
 

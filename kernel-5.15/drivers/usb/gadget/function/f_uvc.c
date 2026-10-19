@@ -258,6 +258,28 @@ uvc_function_setup(struct usb_function *f, const struct usb_ctrlrequest *ctrl)
 	if (interface == uvc->streaming_intf)
 		mctrl->wIndex = cpu_to_le16(UVC_STRING_STREAMING_IDX);
 
+	/*
+	 * Queue the data stage of a control-OUT request here, as other
+	 * functions do from setup(), instead of when userspace answers: some
+	 * UDCs (mtu3) take the host's data at once and stall the transfer
+	 * when no request is waiting. The data still reaches userspace as
+	 * UVC_EVENT_DATA, and its response to this SETUP becomes a no-op.
+	 * Counted before the event goes out, so userspace cannot answer
+	 * first. The data completes in a later UDC interrupt, after this.
+	 */
+	if (uvc->event_setup_out && uvc->event_length) {
+		struct usb_composite_dev *cdev = f->config->cdev;
+		int ret;
+
+		uvc->control_req->length = uvc->event_length;
+		uvc->control_req->zero = 0;
+		ret = usb_ep_queue(cdev->gadget->ep0, uvc->control_req,
+				   GFP_ATOMIC);
+		if (ret < 0)
+			return ret;
+		atomic_inc(&uvc->setup_out_queued);
+	}
+
 	v4l2_event_queue(&uvc->vdev, &v4l2_event);
 
 	return 0;
@@ -385,6 +407,7 @@ uvc_function_disable(struct usb_function *f)
 	v4l2_event_queue(&uvc->vdev, &v4l2_event);
 
 	uvc->state = UVC_STATE_DISCONNECTED;
+	atomic_set(&uvc->setup_out_queued, 0);
 
 	usb_ep_disable(uvc->video.ep);
 	if (uvc->enable_interrupt_ep)
