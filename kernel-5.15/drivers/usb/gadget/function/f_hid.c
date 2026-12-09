@@ -964,21 +964,19 @@ static int hidg_bind(struct usb_configuration *c, struct usb_function *f)
 	hidg_hs_out_ep_desc.wMaxPacketSize = cpu_to_le16(hidg->report_length);
 	hidg_fs_out_ep_desc.wMaxPacketSize = cpu_to_le16(hidg->report_length);
 	/*
-	 * A nonzero interval overrides the endpoint poll rate the host is told to
-	 * use. The value is the raw bInterval: at high and super speed the period
-	 * is 2^(interval-1) microframes (125 us each), so 1 polls every 125 us
-	 * instead of the default 4 (1 ms); at full speed it is milliseconds. Like
-	 * the wMaxPacketSize writes above, this mutates the shared endpoint
-	 * descriptors at bind. Zero leaves the compiled-in defaults.
+	 * The endpoint descriptors are shared by every f_hid instance, so they
+	 * are written on every bind, never only when asked: a value from an
+	 * earlier bind would otherwise stick to the next function. The value is
+	 * the raw bInterval: at high and super speed the period is 2^(interval-1)
+	 * microframes (125 us each), so 1 polls every 125 us; at full speed it
+	 * is milliseconds. Zero is the driver's own default.
 	 */
-	if (hidg->interval) {
-		hidg_ss_in_ep_desc.bInterval = hidg->interval;
-		hidg_hs_in_ep_desc.bInterval = hidg->interval;
-		hidg_fs_in_ep_desc.bInterval = hidg->interval;
-		hidg_ss_out_ep_desc.bInterval = hidg->interval;
-		hidg_hs_out_ep_desc.bInterval = hidg->interval;
-		hidg_fs_out_ep_desc.bInterval = hidg->interval;
-	}
+	hidg_ss_in_ep_desc.bInterval = hidg->interval ?: 4;
+	hidg_hs_in_ep_desc.bInterval = hidg->interval ?: 4;
+	hidg_fs_in_ep_desc.bInterval = hidg->interval ?: 10;
+	hidg_ss_out_ep_desc.bInterval = hidg->interval ?: 4;
+	hidg_hs_out_ep_desc.bInterval = hidg->interval ?: 4;
+	hidg_fs_out_ep_desc.bInterval = hidg->interval ?: 10;
 	/*
 	 * We can use hidg_desc struct here but we should not relay
 	 * that its content won't change after returning from this function.
