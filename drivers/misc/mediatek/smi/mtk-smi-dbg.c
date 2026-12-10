@@ -1333,6 +1333,10 @@ s32 smi_monitor_start(struct device *dev, u32 common_id, u32 commonlarb_id[MAX_M
 	struct mtk_smi_dbg	*smi = gsmi;
 	void __iomem *comm_base;
 
+	if (common_id >= MTK_SMI_NR_MAX) {
+		pr_notice("%s invalid common_id %d\n", __func__, common_id);
+		return -EINVAL;
+	}
 	comm_base = smi->comm[common_id].va;
 	if (!comm_base) {
 		pr_notice("[smi]%s: failed to monitor comm%d\n", __func__, common_id);
@@ -1380,6 +1384,10 @@ s32 smi_monitor_stop(struct device *dev, u32 common_id, u32 *bw, enum smi_mon_id
 	struct mtk_smi_dbg	*smi = gsmi;
 	void __iomem *comm_base;
 
+	if (common_id >= MTK_SMI_NR_MAX) {
+		pr_notice("%s invalid common_id %d\n", __func__, common_id);
+		return -EINVAL;
+	}
 	comm_base = smi->comm[common_id].va;
 	if (!comm_base) {
 		pr_notice("[smi]%s: failed to monitor comm%d\n", __func__, common_id);

@@ -3456,5 +3456,46 @@ extern phys_addr_t memmapsize;
 extern unsigned long physpages, codesize, datasize, rosize, bss_size;
 extern unsigned long init_code_size, init_data_size;
 
+#define MB_TO_PAGES(x) ((x) << (20 - PAGE_SHIFT))
+#define GB_TO_PAGES(x) ((x) << (30 - PAGE_SHIFT))
+
+static inline bool file_is_tiny(unsigned long *low_threshold)
+{
+	struct pglist_data *pgdat = &contig_page_data;
+	struct zone *zone;
+	int i;
+
+	for (i = 0; i < MAX_NR_ZONES; i++) {
+		zone = &pgdat->node_zones[i];
+		if (zone_page_state(zone, NR_ZONE_INACTIVE_FILE) +
+		    zone_page_state(zone, NR_ZONE_ACTIVE_FILE) < low_threshold[i])
+			return true;
+	}
+	return false;
+}
+
+static inline void set_low_threshold(unsigned long *low_threshold)
+{
+	struct pglist_data *pgdat = &contig_page_data;
+	struct zone *zone;
+	unsigned long total_pages = totalram_pages();
+	unsigned long total_threshold;
+	int i;
+
+	if (total_pages > GB_TO_PAGES(4))
+		total_threshold = MB_TO_PAGES(500);
+	else if (total_pages > GB_TO_PAGES(3))
+		total_threshold = MB_TO_PAGES(400);
+	else if (total_pages > GB_TO_PAGES(2))
+		total_threshold = MB_TO_PAGES(300);
+	else
+		total_threshold = MB_TO_PAGES(200);
+
+	for (i = 0; i < MAX_NR_ZONES; i++) {
+		zone = &pgdat->node_zones[i];
+		low_threshold[i] = total_threshold * zone_managed_pages(zone) / total_pages;
+	}
+}
+
 #endif /* __KERNEL__ */
 #endif /* _LINUX_MM_H */

@@ -63,6 +63,14 @@ config SECURITY_DEFEX_DTM
 	  This lets defex to know whether device supports DTM or not.
 	  If you are unsure how to answer this question, answer N.
 
+config SECURITY_DEFEX_DTM_ENFORCING
+	bool "Defex Trusted Map enforcing mode"
+	depends on SECURITY_DEFEX
+	default n
+	help
+	  This sets DEFEX DTM to enforcing mode.
+	  If you are unsure how to answer this question, answer N.
+
 config SECURITY_DEFEX_IMR
 	bool "Immutable root"
 	depends on SECURITY_DEFEX
@@ -77,6 +85,22 @@ config SECURITY_DEFEX_IMR_PERMISSIVE
 	default n
 	help
 	  This lets defex to know whether device supports Immutble root permissive mode or not.
+	  If you are unsure how to answer this question, answer N.
+
+config SECURITY_DEFEX_IMR_V2
+	bool "Immutable root v2"
+	depends on SECURITY_DEFEX
+	default n
+	help
+	  This lets defex to know whether device supports Immutable root v2 or not.
+	  If you are unsure how to answer this question, answer N.
+
+config SECURITY_DEFEX_IMR_V2_PERMISSIVE
+	bool "Immutable root v2 permissive"
+	depends on SECURITY_DEFEX
+	default n
+	help
+	  This lets defex to know whether device supports Immutable root v2 permissive mode or not.
 	  If you are unsure how to answer this question, answer N.
 
 config SECURITY_DEFEX_SEC_FACTORY

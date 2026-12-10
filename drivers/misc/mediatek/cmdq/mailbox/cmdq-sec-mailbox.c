@@ -770,12 +770,10 @@ static s32 cmdq_sec_irq_notify_start(struct cmdq_sec *cmdq)
 		}
 
 		INIT_WORK(&cmdq->irq_notify_work, cmdq_sec_irq_notify_work);
+		cmdq_pkt_wfe(cmdq->clt_pkt, CMDQ_TOKEN_SECURE_THR_EOF);
+		cmdq_pkt_finalize_loop(cmdq->clt_pkt);
+		cmdq_clear_event(cmdq->clt->chan, CMDQ_TOKEN_SECURE_THR_EOF);
 	}
-
-	cmdq_pkt_wfe(cmdq->clt_pkt, CMDQ_TOKEN_SECURE_THR_EOF);
-	cmdq_pkt_finalize_loop(cmdq->clt_pkt);
-	cmdq_clear_event(cmdq->clt->chan, CMDQ_TOKEN_SECURE_THR_EOF);
-
 	cmdq_mbox_enable(cmdq->clt->chan);
 	err = cmdq_pkt_flush_async(cmdq->clt_pkt,
 		cmdq_sec_irq_notify_callback, (void *)cmdq);
