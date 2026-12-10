@@ -66,7 +66,7 @@ BUILD_OPTIONS=(
 # compile the kernel
 build_kernel(){
     # make default configuration.
-    make "${BUILD_OPTIONS[@]}" a166p_stock_defconfig custom.config gki.config version.config
+    make "${BUILD_OPTIONS[@]}" a166p_stock_defconfig custom.config droidspaces.config gki.config version.config
 
     # menuconfig, only when someone is at a terminal (skipped in CI)
     [ -t 0 ] && make "${BUILD_OPTIONS[@]}" menuconfig
