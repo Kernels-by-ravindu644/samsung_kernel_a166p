@@ -1,0 +1,83 @@
+name: Build and Release Kernel
+
+# One flavor per branch: this workflow builds main (BakaSU-SuSFS) on every push to it, or when run by
+# hand, and releases the Odin tar under the commit's short hash. Other flavors live on their own
+# branches, each with its own copy of this file.
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      # The whole history, for the changelog since the previous release. No submodules here:
+      # build.sh fetches them, with the full history BakaSU's version code needs.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt update && sudo apt install -y \
+            build-essential bc bison flex patch pkg-config git curl tar xz-utils zip unzip \
+            cpio rsync kmod perl python3 python-is-python3 libssl-dev libelf-dev pahole \
+            libncurses-dev zlib1g-dev libyaml-dev lz4 zstd device-tree-compiler
+          # the Snapdragon clang still links against libtinfo.so.5, which noble dropped
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5
+
+      - name: Build kernel
+        run: ./build.sh
+
+      # The tar zipped, then the notes: every commit since the previous release this branch
+      # reaches, Droidspaces style, and what this flavor carries, read from the tree itself
+      - name: Package and write the release notes
+        run: |
+          TAG=$(git rev-parse --short HEAD)
+          TAR=$(basename "$(ls dist/*.tar | head -1)")
+          (cd dist && zip -9 "$TAR.zip" "$TAR")
+          PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          VERSION=$(strings dist/Image | grep -m1 -oP 'Linux version \K\S+')
+          {
+            echo "## What's Changed"
+            git log --no-merges --pretty=format:"* %s (%h)" ${PREV:+$PREV..}HEAD
+            echo
+            echo
+            echo "### BakaSU-SuSFS"
+            echo "- Kernel: \`$VERSION\`"
+            if [ -d KernelSU-Next ]; then
+              echo "- KernelSU-Next \`$(git -C KernelSU-Next describe --tags --always 2>/dev/null || git ls-tree HEAD KernelSU-Next | awk '{print substr($3,1,8)}')\`, manager app: https://github.com/KernelSU-Next/KernelSU-Next/releases"
+            elif [ -d KernelSU ]; then
+              echo "- KernelSU (BakaSU) \`$(git ls-tree HEAD KernelSU | awk '{print substr($3,1,8)}')\`, manager app: https://t.me/BakaSU_Grp/4"
+            fi
+            V=$(grep -hoP 'SUSFS_VERSION\s+"\K[^"]+' include/linux/susfs.h 2>/dev/null || true)
+            [ -z "$V" ] || echo "- SuSFS $V"
+            echo
+            echo "Flash the tar inside the zip in Odin's AP slot. It carries boot.img only."
+            echo
+            echo "---"
+            echo "**Automated Release by ${{ github.repository }} CI**"
+          } > notes.md
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SM-A166P-BakaSU-SuSFS-${{ env.RELEASE_TAG }}
+          path: dist/*.tar.zip
+
+      - name: Create release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ env.RELEASE_TAG }}
+          commit: ${{ github.sha }}
+          name: "Kernel Release ${{ env.RELEASE_TAG }}"
+          token: ${{ secrets.GITHUB_TOKEN }}
+          artifacts: "dist/*.tar.zip"
+          bodyFile: notes.md
+          allowUpdates: true
