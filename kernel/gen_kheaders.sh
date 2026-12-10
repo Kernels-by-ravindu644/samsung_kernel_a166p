@@ -8,8 +8,12 @@ sfile="$(readlink -f "$0")"
 outdir="$(pwd)"
 tarfile=$1
 cpio_dir=$outdir/$tarfile.tmp
-cpio=$srctree/tools/build/cpio
-tar=$srctree/tools/build/tar
+# absolute: srctree is relative ("..") in an O= build, and the first cpio runs after cd $srctree
+cpio=$(readlink -f "$srctree/tools/build/cpio")
+tar=$(readlink -f "$srctree/tools/build/tar")
+# trees without Android's prebuilt cpio and tar use the system's
+[ -x "$cpio" ] || cpio=cpio
+[ -x "$tar" ] || tar=tar
 
 dir_list="
 include/
